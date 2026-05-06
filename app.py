@@ -49,7 +49,7 @@ st.caption("Automated country risk insights using **live news data**")
 # ===============================
 # Tabs
 # ===============================
-tab1, tab2 = st.tabs(["🧠 Risk Analyzer", "📘 How It Works"])
+tab1, tab2 = st.tabs(["🧠 Risk Analyzer", "📊 How Risk Is Generated"])
 
 
 # ===============================
