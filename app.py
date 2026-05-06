@@ -4,6 +4,27 @@ import requests
 import os
 
 # ===============================
+# Helper: Country Flag
+# ===============================
+def get_country_flag(country):
+    flags = {
+        "india": "🇮🇳",
+        "usa": "🇺🇸",
+        "united states": "🇺🇸",
+        "america": "🇺🇸",
+        "germany": "🇩🇪",
+        "france": "🇫🇷",
+        "uk": "🇬🇧",
+        "united kingdom": "🇬🇧",
+        "china": "🇨🇳",
+        "japan": "🇯🇵",
+        "australia": "🇦🇺",
+        "canada": "🇨🇦",
+    }
+    return flags.get(country.lower(), "🌍")
+
+
+# ===============================
 # Helper: Generate Risk Summary
 # ===============================
 def generate_risk_summary(text):
@@ -45,7 +66,6 @@ st.set_page_config(
 st.title("🌍 Country Risk Assessment")
 st.caption("Automated country risk insights using **live news data**")
 
-
 # ===============================
 # Tabs
 # ===============================
@@ -57,25 +77,33 @@ tab1, tab2 = st.tabs(["🧠 Risk Analyzer", "📊 How Risk Is Generated"])
 # ===============================
 with tab1:
     st.markdown(
-        "Analyze **Political**, **Conflict & Violence**, and **Economic** risks for any country "
-        "using **real‑time Google News**."
+        "Analyze **Political**, **Conflict & Violence**, and **Economic** risks using "
+        "**real‑time Google News**."
     )
 
     st.divider()
 
-    country = st.text_input("Enter Country Name", placeholder="Example: India, USA, Germany")
+    country = st.text_input(
+        "Enter Country Name",
+        placeholder="Example: India, USA, Germany"
+    )
 
     if st.button("🚀 Analyze Risk Using Live News"):
 
         if not country:
             st.warning("Please enter a country name.")
         else:
-            st.info(f"Fetching live news for **{country}**...")
+            flag = get_country_flag(country)
+
+            st.markdown(
+                f"### 🌍 Analyzing Risk for: {flag} **{country.title()}**"
+            )
+            st.info("Fetching live news…")
 
             SERP_API_KEY = os.getenv("SERP_API_KEY")
 
             if not SERP_API_KEY:
-                st.error("SERP API key not configured. Please add it to Streamlit Secrets.")
+                st.error("SERP API key not configured. Please add it in Streamlit Secrets.")
             else:
                 url = "https://serpapi.com/search.json"
 
@@ -118,7 +146,6 @@ with tab1:
 
                             st.subheader("📊 Risk Assessment Summary")
                             st.markdown(summary)
-
                             st.caption("Source: Live Google News (via SERP API)")
 
                 except Exception as e:
@@ -126,38 +153,35 @@ with tab1:
 
 
 # ===============================
-# TAB 2: How It Works
+# TAB 2: How Risk Is Generated
 # ===============================
 with tab2:
-    st.markdown("## 🛠️ How This System Works")
+    st.markdown("## 🛠️ How Risk Is Generated")
 
     col1, col2, col3 = st.columns(3)
 
     with col1:
         st.info(
             "📰 **1. Fetch Live News**\n\n"
-            "The system pulls real‑time Google News articles for the selected country "
-            "using the SERP API."
+            "Live Google News articles are retrieved for the selected country."
         )
 
     with col2:
         st.info(
-            "🧠 **2. Analyze & Classify**\n\n"
-            "Multiple news articles are processed and analyzed to identify political, "
-            "conflict, and economic indicators."
+            "🧠 **2. Analyze & Classify Risks**\n\n"
+            "News content is analyzed to identify political, conflict, and economic signals."
         )
 
     with col3:
         st.info(
             "📊 **3. Generate Insights**\n\n"
-            "Findings are structured into clear risk categories to support faster "
-            "decision‑making."
+            "Results are structured into clear risk categories for decision‑making."
         )
 
     st.divider()
 
     st.success(
-        "✅ **Fully Automated**  \n"
-        "✅ **Live Data (No Static Content)**  \n"
-        "✅ **Deployed and Shareable (Streamlit Cloud)**"
+        "✅ Live Data  \n"
+        "✅ Automated Analysis  \n"
+        "✅ Deployed Streamlit Application"
     )
