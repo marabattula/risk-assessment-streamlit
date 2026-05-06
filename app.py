@@ -1,14 +1,15 @@
 
 import streamlit as st
 import requests
+import os
 
 # ===============================
 # Helper: Generate Risk Summary
 # ===============================
 def generate_risk_summary(text):
-    lines = [l.strip() for l in text.split("\n") if len(l.strip()) > 30]
+    lines = [l.strip() for l in text.split("\n") if len(l.strip()) > 40]
 
-    if len(lines) < 3:
+    if len(lines) < 5:
         return "Not enough data to generate risk assessment."
 
     total = len(lines)
@@ -19,82 +20,144 @@ def generate_risk_summary(text):
 
     summary = "### 🏛️ Political Risk\n"
     for l in political:
-        summary += f"- {l}\n"
+        summary += "- " + l + "\n"
 
     summary += "\n### ⚔️ Conflict & Violence Risk\n"
     for l in conflict:
-        summary += f"- {l}\n"
+        summary += "- " + l + "\n"
 
     summary += "\n### 💰 Economic Risk\n"
     for l in economic:
-        summary += f"- {l}\n"
+        summary += "- " + l + "\n"
 
     return summary
 
 
 # ===============================
-# Streamlit UI
+# Page Config
 # ===============================
-st.title("Country Risk Assessment")
+st.set_page_config(
+    page_title="Country Risk Assessment",
+    page_icon="🌍",
+    layout="wide"
+)
 
-country = st.text_input("Enter Country Name")
-
-if st.button("Generate Risk Assessment"):
-
-    if not country:
-        st.warning("Please enter a country name.")
-
-    else:
-        st.info(f"Fetching live news for {country}...")
-
-        
-        import os
-        SERP_API_KEY = os.getenv("SERP_API_KEY")
+st.title("🌍 Country Risk Assessment")
+st.caption("Automated country risk insights using **live news data**")
 
 
-        url = "https://serpapi.com/search.json"
+# ===============================
+# Tabs
+# ===============================
+tab1, tab2 = st.tabs(["🧠 Risk Analyzer", "📘 How It Works"])
 
-        params = {
-            "engine": "google",
-            "q": f"{country} political conflict economic risk",
-            "tbm": "nws",
-            "api_key": SERP_API_KEY,
-            "num": 8
-        }
 
-        try:
-            response = requests.get(url, params=params, timeout=10)
-            data = response.json()
+# ===============================
+# TAB 1: Risk Analyzer
+# ===============================
+with tab1:
+    st.markdown(
+        "Analyze **Political**, **Conflict & Violence**, and **Economic** risks for any country "
+        "using **real‑time Google News**."
+    )
 
-            if "error" in data:
-                st.error(f"SERP Error: {data['error']}")
+    st.divider()
 
+    country = st.text_input("Enter Country Name", placeholder="Example: India, USA, Germany")
+
+    if st.button("🚀 Analyze Risk Using Live News"):
+
+        if not country:
+            st.warning("Please enter a country name.")
+        else:
+            st.info(f"Fetching live news for **{country}**...")
+
+            SERP_API_KEY = os.getenv("SERP_API_KEY")
+
+            if not SERP_API_KEY:
+                st.error("SERP API key not configured. Please add it to Streamlit Secrets.")
             else:
-                results = []
+                url = "https://serpapi.com/search.json"
 
-                # SERP may return data in different keys
-                if "top_stories" in data:
-                    results = data["top_stories"]
-                elif "news_results" in data:
-                    results = data["news_results"]
-                elif "organic_results" in data:
-                    results = data["organic_results"]
+                params = {
+                    "engine": "google",
+                    "q": f"{country} political conflict economic risk",
+                    "tbm": "nws",
+                    "api_key": SERP_API_KEY,
+                    "num": 20
+                }
 
-                if not results:
-                    st.error("No news data received from SERP.")
+                try:
+                    response = requests.get(url, params=params, timeout=15)
+                    data = response.json()
 
-                else:
-                    combined_text = ""
+                    if "error" in data:
+                        st.error(f"SERP Error: {data['error']}")
+                    else:
+                        results = []
 
-                    for item in results:
-                        title = item.get("title", "")
-                        snippet = item.get("snippet", "")
-                        combined_text += f"{title}\n{snippet}\n\n"
+                        if "top_stories" in data:
+                            results = data["top_stories"]
+                        elif "news_results" in data:
+                            results = data["news_results"]
+                        elif "organic_results" in data:
+                            results = data["organic_results"]
 
-                    risk_summary = generate_risk_summary(combined_text)
+                        if not results:
+                            st.error("No news data received.")
+                        else:
+                            combined_text = ""
 
-                    st.subheader("Risk Assessment Summary")
-                    st.markdown(risk_summary)
+                            for item in results:
+                                combined_text += "Title: " + item.get("title", "") + "\n"
+                                combined_text += "Source: " + item.get("source", "") + "\n"
+                                combined_text += "Date: " + item.get("date", "") + "\n"
+                                combined_text += "Summary: " + item.get("snippet", "") + "\n\n"
 
-        except Exception as e:
-            st.error(f"Error fetching news: {e}")
+                            summary = generate_risk_summary(combined_text)
+
+                            st.subheader("📊 Risk Assessment Summary")
+                            st.markdown(summary)
+
+                            st.caption("Source: Live Google News (via SERP API)")
+
+                except Exception as e:
+                    st.error(f"Error fetching news: {e}")
+
+
+# ===============================
+# TAB 2: How It Works
+# ===============================
+with tab2:
+    st.markdown("## 🛠️ How This System Works")
+
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+        st.info(
+            "📰 **1. Fetch Live News**\n\n"
+            "The system pulls real‑time Google News articles for the selected country "
+            "using the SERP API."
+        )
+
+    with col2:
+        st.info(
+            "🧠 **2. Analyze & Classify**\n\n"
+            "Multiple news articles are processed and analyzed to identify political, "
+            "conflict, and economic indicators."
+        )
+
+    with col3:
+        st.info(
+            "📊 **3. Generate Insights**\n\n"
+            "Findings are structured into clear risk categories to support faster "
+            "decision‑making."
+        )
+
+    st.divider()
+
+    st.success(
+        "✅ **Fully Automated**  \n"
+        "✅ **Live Data (No Static Content)**  \n"
+        "✅ **Deployed and Shareable (Streamlit Cloud)**"
+    )
